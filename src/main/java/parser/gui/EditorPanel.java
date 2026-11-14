@@ -23,7 +23,7 @@ public class EditorPanel extends JPanel {
         textPane.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { onChange(); }
             public void removeUpdate(DocumentEvent e) { onChange(); }
-            public void changedUpdate(DocumentEvent e) { /* игнорируем */ }
+            public void changedUpdate(DocumentEvent e) {}
         });
 
         highlighter = new SyntaxHighlighter(textPane);
