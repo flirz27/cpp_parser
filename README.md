@@ -62,3 +62,21 @@
 ```bash
 java -version
 mvn -v
+```
+
+### Скриншоты и примеры
+
+![Главное окно редактора](screenshots/screen1.jpg)
+
+![Главное окно редактора](screenshots/screen2.jpg)
+
+![Главное окно редактора](screenshots/screen3.jpg)
+
+![Главное окно редактора](screenshots/screen4.jpg)
+
+![Главное окно редактора](screenshots/screen5.jpg)
+
+![Главное окно редактора](screenshots/screen6.jpg)
+
+
+
