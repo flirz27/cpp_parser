@@ -32,8 +32,6 @@ public class SyntaxHighlighter {
         
         "try", "catch", "throw", "noexcept",
         
-        "template", "typename", "concept", "requires",
-        
         "true", "false", "nullptr", "NULL"
     );
 

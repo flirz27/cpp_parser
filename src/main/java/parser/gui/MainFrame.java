@@ -1,5 +1,8 @@
 package parser.gui;
 
+import parser.analysis.AnalysisResult;
+import parser.analysis.Analyzer;
+import parser.analysis.Diagnostic;
 import parser.model.Document;
 import parser.util.FileUtils;
 import javax.swing.*;
@@ -7,6 +10,8 @@ import javax.swing.event.UndoableEditListener;
 import javax.swing.undo.UndoManager;
 import java.awt.*;
 import java.io.File;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
 
 public class MainFrame extends JFrame {
     private final Document document = new Document();
@@ -17,6 +22,8 @@ public class MainFrame extends JFrame {
     private final StatusBar statusBar = new StatusBar();
     
     private UndoableEditListener undoListener;
+    private SwingWorker<AnalysisResult, Void> analysisWorker;
+    private long textRevision;
 
     public MainFrame() {
         setTitle("Compiler");
@@ -41,6 +48,12 @@ public class MainFrame extends JFrame {
 
         editor.setOnModify(() -> {
             document.setModified(true);
+            textRevision++;
+            if (analysisWorker != null) {
+                analysisWorker.cancel(true);
+                analysisWorker = null;
+            }
+            output.clear();
             updateTitle();
         });
 
@@ -162,16 +175,68 @@ public class MainFrame extends JFrame {
     }
 
     private void runAnalyzer() {
+        if (analysisWorker != null) analysisWorker.cancel(true);
+        String source = editor.getText();
+        long revision = textRevision;
         output.clear();
         output.append("=== Анализ текста ===\n");
-        output.append("Текст успешно проанализирован.\n");
+        statusBar.setMessage("Выполняется анализ...");
+        analysisWorker = new SwingWorker<>() {
+            @Override
+            protected AnalysisResult doInBackground() {
+                return new Analyzer().analyze(source);
+            }
+
+            @Override
+            protected void done() {
+                if (analysisWorker != this) return;
+                analysisWorker = null;
+                if (isCancelled() || revision != textRevision) return;
+                try {
+                    showAnalysisResult(get());
+                } catch (CancellationException ignored) {
+                    // A newer run or an edit superseded this analysis.
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    statusBar.setMessage("Анализ прерван");
+                } catch (ExecutionException ex) {
+                    output.appendError("Не удалось выполнить анализ: " + ex.getCause() + "\n", -1, null);
+                    statusBar.setMessage("Не удалось выполнить анализ");
+                }
+            }
+        };
+        analysisWorker.execute();
+    }
+
+    private void showAnalysisResult(AnalysisResult result) {
+        if (result.isSuccess()) {
+            output.append("Синтаксических ошибок не обнаружено.\n");
+            output.append("Операторов if: " + result.ifCount() + "; присваиваний: "
+                    + result.assignmentCount() + "; токенов: " + (result.tokens().size() - 1) + ".\n");
+            statusBar.setMessage("Анализ завершён: текст корректен");
+        } else {
+            for (Diagnostic error : result.diagnostics()) {
+                output.appendError(error.displayText() + "\n", error.token().startOffset(),
+                        () -> editor.selectRange(error.token().startOffset(), error.token().endOffset()));
+            }
+            output.append("Обнаружено ошибок: " + result.diagnostics().size() + ".\n");
+            output.append("Нажмите на сообщение, чтобы перейти к ошибке.\n");
+            statusBar.setMessage("Анализ завершён: ошибок " + result.diagnostics().size());
+        }
     }
 
     private void showHelp() {
         JEditorPane ep = new JEditorPane("text/html",
             "<h2>Справка</h2><ul>" +
             "<li>Ctrl+N - Создать</li><li>Ctrl+O - Открыть</li><li>Ctrl+S - Сохранить</li>" +
-            "<li>Ctrl+Z / Ctrl+Y - Отменить / Повторить</li><li>F5 - Запустить анализатор</li><li>F1 - Справка</li></ul>");
+            "<li>Ctrl+Z / Ctrl+Y - Отменить / Повторить</li><li>F5 - Запустить анализатор</li><li>F1 - Справка</li></ul>" +
+            "<h3>Входной язык</h3><p>if и if-else с обязательными блоками { }. " +
+            "Условия: сравнения, true/false, связки &amp;&amp; и ||. " +
+            "В блоках: присваивания с именами, целыми числами и операциями + и -.</p>" +
+            "<pre>if (x &gt; 0) { y = x - 1; } else { y = 0; }</pre>" +
+            "<p>После ошибки анализ продолжается с восстановлением по методу Айронса. " +
+            "Нажмите на красное сообщение для перехода к ошибке. " +
+            "После изменения текста запустите проверку снова.</p>");
         ep.setEditable(false);
         JDialog d = new JDialog(this, "Справка", true);
         d.setSize(500, 400);

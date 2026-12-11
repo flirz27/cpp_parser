@@ -87,7 +87,12 @@ public class EditorPanel extends JPanel {
     }
     
     public void goToPosition(int pos) {
-        textPane.setCaretPosition(pos);
+        textPane.setCaretPosition(Math.max(0, Math.min(pos, textPane.getDocument().getLength())));
         textPane.requestFocusInWindow();
+    }
+
+    public void selectRange(int start, int end) {
+        goToPosition(start);
+        textPane.moveCaretPosition(Math.max(0, Math.min(end, textPane.getDocument().getLength())));
     }
 }
