@@ -1,5 +1,6 @@
 package parser.gui;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.text.html.HTMLDocument;
@@ -88,6 +89,23 @@ final class ProjectDocumentationPanel extends JPanel {
                 showSection(section);
                 return;
             }
+        }
+        if (target.startsWith("images/") && target.endsWith(".png") && !target.contains("..")) {
+            try {
+                var url = ProjectDocumentationPanel.class.getResource(ROOT + target);
+                if (url == null) throw new IOException("Иллюстрация отсутствует в приложении: " + target);
+                var image = ImageIO.read(url);
+                if (image == null) throw new IOException("Не удалось прочитать иллюстрацию: " + target);
+                DocumentationSection section = sections.getSelectedValue();
+                displayHtml("<html><body><p><a href=\"" + section.resource()
+                        + "\">Вернуться к разделу «" + escape(section.title())
+                        + "»</a></p><h1>Иллюстрация из отчёта</h1><p><img src=\""
+                        + escape(target) + "\" width=\"" + image.getWidth() + "\" height=\""
+                        + image.getHeight() + "\" alt=\"Иллюстрация в исходном размере\"></p></body></html>");
+            } catch (IOException ex) {
+                displayError(ex);
+            }
+            return;
         }
         // Only Java files shipped with the application can be opened here.
         if (target.startsWith("source/parser/") && target.endsWith(".java") && !target.contains("..")) {

@@ -5,10 +5,12 @@ import parser.analysis.AnalysisResult;
 import parser.analysis.Analyzer;
 
 import javax.swing.*;
+import javax.imageio.ImageIO;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.text.Element;
 import javax.swing.text.html.HTMLDocument;
 import javax.swing.text.html.HTMLEditorKit;
+import javax.swing.text.html.HTML;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -49,7 +51,11 @@ public class ProjectDocumentationTest {
             Matcher matcher = links.matcher(html);
             while (matcher.find()) {
                 String target = matcher.group(1);
-                assertFalse(target, ProjectDocumentationPanel.readResource(target).isBlank());
+                if (target.startsWith("images/")) {
+                    assertNotNull(target, ProjectDocumentationPanel.class.getResource("/project-docs/" + target));
+                } else {
+                    assertFalse(target, ProjectDocumentationPanel.readResource(target).isBlank());
+                }
             }
         }
         String index = ProjectDocumentationPanel.readResource("source.html");
@@ -62,6 +68,47 @@ public class ProjectDocumentationTest {
                         ProjectDocumentationPanel.readResource("source/" + relative));
             }
         }
+    }
+
+    @Test
+    public void reportImagesLoadRelativeToTheHtmlAndOpenAtTheirOriginalSize() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                ProjectDocumentationPanel panel = new ProjectDocumentationPanel();
+                int imageCount = 0;
+                for (DocumentationSection section : new DocumentationSection[]{
+                        DocumentationSection.METHOD, DocumentationSection.EXAMPLE}) {
+                    panel.showSection(section);
+                    JEditorPane page = page(panel);
+                    HTMLDocument document = (HTMLDocument) page.getDocument();
+                    for (HTMLDocument.Iterator image = document.getIterator(HTML.Tag.IMG);
+                         image.isValid(); image.next()) {
+                        String path = (String) image.getAttributes().getAttribute(HTML.Attribute.SRC);
+                        var url = new java.net.URL(document.getBase(), path);
+                        var pixels = ImageIO.read(url);
+                        assertNotNull(path, pixels);
+                        int width = Integer.parseInt((String) image.getAttributes().getAttribute(HTML.Attribute.WIDTH));
+                        int height = Integer.parseInt((String) image.getAttributes().getAttribute(HTML.Attribute.HEIGHT));
+                        assertTrue(path, width <= pixels.getWidth());
+                        assertEquals(path, (double) pixels.getWidth() / pixels.getHeight(), (double) width / height, 0.01);
+                        assertNotNull(path, image.getAttributes().getAttribute(HTML.Attribute.ALT));
+                        activate(page, path);
+                        HTMLDocument original = (HTMLDocument) page.getDocument();
+                        var fullImage = original.getIterator(HTML.Tag.IMG);
+                        assertTrue(fullImage.isValid());
+                        assertEquals(path, fullImage.getAttributes().getAttribute(HTML.Attribute.SRC));
+                        assertEquals(pixels.getWidth(), Integer.parseInt((String)
+                                fullImage.getAttributes().getAttribute(HTML.Attribute.WIDTH)));
+                        assertEquals(pixels.getHeight(), Integer.parseInt((String)
+                                fullImage.getAttributes().getAttribute(HTML.Attribute.HEIGHT)));
+                        activate(page, section.resource());
+                        assertEquals(section.title(), page.getDocument().getProperty("title"));
+                        imageCount++;
+                    }
+                }
+                assertEquals(6, imageCount);
+            } catch (Exception ex) { throw new AssertionError(ex); }
+        });
     }
 
     @Test

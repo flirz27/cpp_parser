@@ -10,3 +10,5 @@ table { border-color: #cbd5df; margin-top: 12px; margin-bottom: 16px; }
 th { background-color: #e8eff5; color: #244b6b; text-align: left; vertical-align: top; }
 td { vertical-align: top; }
 a { color: #23689b; }
+.figure { margin-top: 16px; margin-bottom: 6px; }
+.caption { font-size: 12pt; color: #52657a; margin-top: 6px; margin-bottom: 20px; }
