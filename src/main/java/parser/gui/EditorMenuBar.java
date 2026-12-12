@@ -3,6 +3,7 @@ package parser.gui;
 import javax.swing.*;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.util.function.Consumer;
 
 public class EditorMenuBar extends JMenuBar {
 
@@ -11,7 +12,8 @@ public class EditorMenuBar extends JMenuBar {
                          Runnable onUndo, Runnable onRedo,
                          Runnable onCut, Runnable onCopy,
                          Runnable onPaste, Runnable onDelete, Runnable onSelectAll,
-                         Runnable onRun, Runnable onHelp, Runnable onAbout) {
+                         Runnable onRun, Runnable onHelp, Runnable onAbout,
+                         Consumer<DocumentationSection> onDocumentation) {
 
         JMenu file = new JMenu("Файл");
         file.setMnemonic(KeyEvent.VK_F);
@@ -36,15 +38,9 @@ public class EditorMenuBar extends JMenuBar {
 
         JMenu text = new JMenu("Текст");
         text.setMnemonic(KeyEvent.VK_T);
-        for (String s : new String[]{
-            "Постановка задачи", "Грамматика", "Классификация грамматики",
-            "Метод анализа", "Тестовый пример", "Список литературы",
-            "Исходный код программы"
-        }) {
-            JMenuItem mi = new JMenuItem(s);
-            mi.addActionListener(e -> JOptionPane.showMessageDialog(null,
-                "Раздел: " + s + "\n(будет заполнено позже)",
-                s, JOptionPane.INFORMATION_MESSAGE));
+        for (DocumentationSection section : DocumentationSection.values()) {
+            JMenuItem mi = new JMenuItem(section.title());
+            mi.addActionListener(e -> onDocumentation.accept(section));
             text.add(mi);
         }
 

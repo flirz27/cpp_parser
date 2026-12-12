@@ -24,6 +24,8 @@ public class MainFrame extends JFrame {
     private UndoableEditListener undoListener;
     private SwingWorker<AnalysisResult, Void> analysisWorker;
     private long textRevision;
+    private JDialog documentationDialog;
+    private ProjectDocumentationPanel documentationPanel;
 
     public MainFrame() {
         setTitle("Compiler");
@@ -81,7 +83,7 @@ public class MainFrame extends JFrame {
                 () -> editor.getTextPane().paste(),
                 () -> editor.getTextPane().replaceSelection(""),
                 () -> editor.getTextPane().selectAll(),
-                this::runAnalyzer, this::showHelp, this::showAbout));
+                this::runAnalyzer, this::showHelp, this::showAbout, this::showDocumentation));
 
         editor.getTextPane().addCaretListener(e -> {
             int pos = editor.getTextPane().getCaretPosition();
@@ -223,6 +225,25 @@ public class MainFrame extends JFrame {
             output.append("Нажмите на сообщение, чтобы перейти к ошибке.\n");
             statusBar.setMessage("Анализ завершён: ошибок " + result.diagnostics().size());
         }
+    }
+
+    private void showDocumentation(DocumentationSection section) {
+        if (documentationDialog == null) {
+            documentationPanel = new ProjectDocumentationPanel();
+            documentationDialog = new JDialog(this, "Текст проекта", false);
+            documentationDialog.setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
+            documentationDialog.setContentPane(documentationPanel);
+            documentationDialog.setSize(1050, 740);
+            documentationDialog.setMinimumSize(new Dimension(760, 480));
+            documentationDialog.setLocationRelativeTo(this);
+            documentationDialog.getRootPane().registerKeyboardAction(
+                    e -> documentationDialog.setVisible(false),
+                    KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0),
+                    JComponent.WHEN_IN_FOCUSED_WINDOW);
+        }
+        documentationPanel.showSection(section);
+        documentationDialog.setVisible(true);
+        documentationDialog.toFront();
     }
 
     private void showHelp() {

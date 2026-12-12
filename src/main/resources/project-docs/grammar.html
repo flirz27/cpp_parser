@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>Грамматика</title></head><body>
+<h1>Разработанная грамматика</h1>
+<p>Грамматика условного оператора задаётся как <b>G = (V<sub>N</sub>, V<sub>T</sub>, P, Z)</b>, где Z = <code>&lt;Program&gt;</code> - начальный символ, P - множество правил.</p>
+<h2>Алфавит и обозначения</h2>
+<p><b>V<sub>T</sub></b> = {a, ..., z, A, ..., Z, 0, ..., 9, "_", "(", ")", "{", "}", ";", "=", "&amp;", "|", "!", "&lt;", "&gt;", "+", "-"}.</p>
+<p><b>V<sub>N</sub></b> = {&lt;Program&gt;, &lt;ProgramTail&gt;, &lt;If&gt;, &lt;ElsePart&gt;, &lt;Block&gt;, &lt;Assignments&gt;, &lt;Assignment&gt;, &lt;Condition&gt;, &lt;OrTail&gt;, &lt;Conjunction&gt;, &lt;AndTail&gt;, &lt;Predicate&gt;, &lt;RelOp&gt;, &lt;Expr&gt;, &lt;ExprTail&gt;, &lt;Value&gt;, &lt;Number&gt;}.</p>
+<p>V<sub>T</sub> задаёт отдельные символы входного алфавита. Перед синтаксическим разбором лексер объединяет их в токены. Поэтому в правилах ниже <code>"if"</code> обозначает целое ключевое слово, а <code>ID</code> и <code>INTEGER</code> - классы лексем.</p>
+<p><b>ε</b> означает пустую цепочку, <b>|</b> - выбор альтернативы. Угловые скобки обозначают нетерминалы. Кавычки выделяют буквальные обозначения; вводить сами кавычки в код не требуется.</p>
+<h2>Правила P</h2>
+<table width="100%" border="1" cellspacing="0" cellpadding="7">
+<tr><th>№</th><th>Левая часть</th><th>Правая часть</th></tr>
+<tr><td>01</td><td><code>&lt;Program&gt;</code></td><td><code>&lt;If&gt; &lt;ProgramTail&gt;</code></td></tr>
+<tr><td>02</td><td><code>&lt;ProgramTail&gt;</code></td><td><code>&lt;If&gt; &lt;ProgramTail&gt; | ε</code></td></tr>
+<tr><td>03</td><td><code>&lt;If&gt;</code></td><td><code>"if" "(" &lt;Condition&gt; ")" &lt;Block&gt; &lt;ElsePart&gt;</code></td></tr>
+<tr><td>04</td><td><code>&lt;ElsePart&gt;</code></td><td><code>"else" &lt;Block&gt; | ε</code></td></tr>
+<tr><td>05</td><td><code>&lt;Block&gt;</code></td><td><code>"{" &lt;Assignments&gt; "}"</code></td></tr>
+<tr><td>06</td><td><code>&lt;Assignments&gt;</code></td><td><code>&lt;Assignment&gt; &lt;Assignments&gt; | ε</code></td></tr>
+<tr><td>07</td><td><code>&lt;Assignment&gt;</code></td><td><code>ID "=" &lt;Expr&gt; ";"</code></td></tr>
+<tr><td>08</td><td><code>&lt;Condition&gt;</code></td><td><code>&lt;Conjunction&gt; &lt;OrTail&gt;</code></td></tr>
+<tr><td>09</td><td><code>&lt;OrTail&gt;</code></td><td><code>"||" &lt;Conjunction&gt; &lt;OrTail&gt; | ε</code></td></tr>
+<tr><td>10</td><td><code>&lt;Conjunction&gt;</code></td><td><code>&lt;Predicate&gt; &lt;AndTail&gt;</code></td></tr>
+<tr><td>11</td><td><code>&lt;AndTail&gt;</code></td><td><code>"&amp;&amp;" &lt;Predicate&gt; &lt;AndTail&gt; | ε</code></td></tr>
+<tr><td>12</td><td><code>&lt;Predicate&gt;</code></td><td><code>&lt;Value&gt; &lt;RelOp&gt; &lt;Value&gt; | "true" | "false"</code></td></tr>
+<tr><td>13</td><td><code>&lt;RelOp&gt;</code></td><td><code>"==" | "!=" | "&lt;" | "&lt;=" | "&gt;" | "&gt;="</code></td></tr>
+<tr><td>14</td><td><code>&lt;Expr&gt;</code></td><td><code>&lt;Value&gt; &lt;ExprTail&gt;</code></td></tr>
+<tr><td>15</td><td><code>&lt;ExprTail&gt;</code></td><td><code>"+" &lt;Value&gt; &lt;ExprTail&gt; | "-" &lt;Value&gt; &lt;ExprTail&gt; | ε</code></td></tr>
+<tr><td>16</td><td><code>&lt;Value&gt;</code></td><td><code>ID | &lt;Number&gt;</code></td></tr>
+<tr><td>17</td><td><code>&lt;Number&gt;</code></td><td><code>INTEGER | "-" INTEGER</code></td></tr>
+</table>
+<p>Каждая строка таблицы означает правило «левая часть → правая часть».</p>
+<h2>Лексические правила</h2>
+<pre>ID = [A-Za-z_][A-Za-z0-9_]*
+INTEGER = 0 | [1-9][0-9]*</pre>
+<p>Идентификаторы не должны совпадать с ключевыми словами C++17. Целые числа записываются без суффиксов и ведущих нулей. Минус является отдельным токеном. Пробелы, табуляция, CR и LF пропускаются лексером.</p>
+<h2>Приоритет операций</h2>
+<p><code>&amp;&amp;</code> имеет приоритет над <code>||</code>. В присваиваниях <code>+</code> и <code>-</code> имеют одинаковый приоритет и задают обработку слева направо. Сравнение содержит ровно два операнда и один знак сравнения.</p>
+</body></html>
